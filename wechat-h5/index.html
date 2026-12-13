@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0c0d10">
+
+<!-- ============================================================
+     微信分享卡片：不接 JS-SDK 时，微信自动抓下面这几项
+     标题 → <title>，描述 → description，缩略图 → itemprop image
+     ============================================================ -->
+<title>陈嘉言 & 林清和 · 婚礼邀请函</title>
+<meta name="description" content="2027年4月18日，诚邀您见证我们的婚礼。">
+<meta property="og:title" content="陈嘉言 & 林清和 · 婚礼邀请函">
+<meta property="og:description" content="2027年4月18日，诚邀您见证我们的婚礼。">
+<meta itemprop="name" content="陈嘉言 & 林清和 · 婚礼邀请函">
+<meta itemprop="description" content="2027年4月18日，诚邀您见证我们的婚礼。">
+<meta itemprop="image" content="./assets/share-cover.jpg">
+
+<style>
+  :root{
+    --ink:#f6f3ee;
+    --dim:rgba(246,243,238,.62);
+    --accent:#e8c87a;
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:#0c0d10;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ================= 舞台 ================= */
+  .stage{position:fixed;inset:0;overflow:hidden;background:#0c0d10;}
+
+  .slide{
+    position:absolute;inset:0;
+    opacity:0;transition:opacity .9s ease;
+    will-change:opacity;
+  }
+  .slide.on{opacity:1;}
+
+  /* 全屏背景图 + 缓慢推移 */
+  .slide .pic{
+    position:absolute;inset:0;
+    background-size:cover;background-position:center;
+    transform:scale(1.06);
+  }
+  .slide.on .pic{animation:kenburns 14s ease-in-out infinite alternate;}
+  @keyframes kenburns{
+    from{transform:scale(1.02) translate3d(0,0,0);}
+    to{transform:scale(1.14) translate3d(-1.5%,-1.5%,0);}
+  }
+
+  /* 压暗遮罩，保证文字可读 */
+  .slide .veil{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.06) 34%,rgba(0,0,0,.28) 62%,rgba(0,0,0,.82) 100%);
+  }
+
+  /* ---------- 每屏文案 ---------- */
+  .cap{
+    position:absolute;left:28px;right:28px;bottom:calc(120px + var(--safe-b));
+    max-width:560px;
+  }
+  .idx{
+    font-size:12px;letter-spacing:.32em;color:var(--accent);
+    margin-bottom:14px;opacity:.9;
+  }
+  .cap h2{
+    margin:0 0 12px;font-size:clamp(24px,7vw,34px);line-height:1.28;
+    font-weight:600;letter-spacing:.02em;
+    text-shadow:0 2px 20px rgba(0,0,0,.45);
+  }
+  .cap p{
+    margin:0;font-size:14.5px;line-height:1.72;color:var(--dim);
+    text-shadow:0 1px 12px rgba(0,0,0,.5);
+  }
+
+  /* 新人姓名（封面专用） */
+  .names{
+    display:flex;flex-direction:column;align-items:flex-start;gap:0;
+    margin:0 0 14px;
+  }
+  .names span{
+    font-size:clamp(26px,8vw,38px);line-height:1.32;
+    font-weight:600;letter-spacing:.1em;
+    text-shadow:0 2px 24px rgba(0,0,0,.5);
+  }
+  .names em{
+    font-style:normal;font-size:16px;color:var(--accent);
+    letter-spacing:0;line-height:1.4;margin:2px 0 4px;
+    text-shadow:0 2px 16px rgba(0,0,0,.5);
+  }
+
+  /* ---------- 倒计时 ---------- */
+  .cd{display:flex;gap:8px;margin:20px 0 0;}
+  .cd div{
+    min-width:60px;padding:11px 5px 9px;text-align:center;
+    border:1px solid rgba(232,200,122,.32);border-radius:3px;
+    background:rgba(255,255,255,.07);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+  .cd b{
+    display:block;font-size:22px;font-weight:600;line-height:1;
+    color:var(--ink);font-variant-numeric:tabular-nums;
+  }
+  .cd span{display:block;margin-top:7px;font-size:9.5px;letter-spacing:.18em;color:var(--accent);opacity:.85;}
+
+  /* ---------- 流程 ---------- */
+  .tl{display:flex;gap:14px;padding:7px 0;}
+  .tl time{
+    flex:0 0 46px;font-size:13px;color:var(--accent);
+    letter-spacing:.04em;padding-top:1px;
+    font-variant-numeric:tabular-nums;
+  }
+  .tl p{margin:0;font-size:13.5px;line-height:1.5;color:var(--dim);}
+  .tl p b{color:var(--ink);font-weight:500;display:block;font-size:14px;margin-bottom:1px;letter-spacing:.04em;}
+  .tl p em{font-style:normal;font-size:11.5px;opacity:.72;letter-spacing:.02em;}
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    margin-top:20px;padding:10px 26px;border-radius:999px;
+    border:1px solid rgba(232,200,122,.5);
+    background:rgba(232,200,122,.1);
+    color:var(--accent);font-size:13px;letter-spacing:.14em;
+    font-family:inherit;cursor:pointer;
+    transition:background .25s ease,transform .2s ease;
+  }
+  .btn:active{transform:scale(.96);background:rgba(232,200,122,.22);}
+
+  /* ================= 顶部进度 ================= */
+  .bars{
+    position:fixed;left:20px;right:20px;top:calc(14px + var(--safe-t));
+    display:flex;gap:6px;z-index:30;
+  }
+  .bars i{
+    flex:1;height:2px;border-radius:2px;
+    background:rgba(255,255,255,.24);overflow:hidden;position:relative;
+  }
+  .bars i::after{
+    content:"";position:absolute;left:0;top:0;height:100%;width:0;
+    background:var(--accent);
+  }
+  .bars i.done::after{width:100%;}
+  .bars i.run::after{animation:fill var(--dur) linear forwards;}
+  @keyframes fill{from{width:0;}to{width:100%;}}
+
+  /* ================= 左右热区 ================= */
+  .tap{position:fixed;top:0;bottom:0;width:34%;z-index:20;}
+  .tap.l{left:0;}
+  .tap.r{right:0;}
+
+  /* ================= 音乐按钮 ================= */
+  .music{
+    position:fixed;right:18px;bottom:calc(22px + var(--safe-b));
+    width:46px;height:46px;border-radius:50%;z-index:40;
+    display:grid;place-items:center;cursor:pointer;
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    transition:transform .2s ease,opacity .3s ease;
+  }
+  .music:active{transform:scale(.92);}
+  .music svg{width:20px;height:20px;fill:var(--ink);}
+  .music.spin svg{animation:spin 7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .music.off{opacity:.5;}
+  .music.dead{display:none;}
+
+  /* ================= 入场遮罩 ================= */
+  .gate{
+    position:fixed;inset:0;z-index:60;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+    background:radial-gradient(120% 90% at 50% 20%,#1b1d22 0%,#0a0b0d 72%);
+    transition:opacity .6s ease,visibility .6s ease;
+  }
+  .gate.hide{opacity:0;visibility:hidden;}
+  .gate .t{font-size:13px;letter-spacing:.42em;color:var(--dim);}
+  .gate .h{font-size:clamp(26px,8vw,36px);letter-spacing:.06em;font-weight:600;}
+  .gate button{
+    margin-top:6px;padding:13px 40px;border-radius:999px;
+    border:1px solid rgba(232,200,122,.55);background:rgba(232,200,122,.1);
+    color:var(--accent);font-size:15px;letter-spacing:.18em;
+    font-family:inherit;cursor:pointer;
+    transition:background .25s ease;
+  }
+  .gate button:active{background:rgba(232,200,122,.22);}
+  .gate .tip{font-size:11.5px;color:rgba(246,243,238,.34);letter-spacing:.1em;}
+
+  /* ================= 轻提示 ================= */
+  .toast{
+    position:fixed;left:50%;bottom:calc(92px + var(--safe-b));
+    transform:translateX(-50%) translateY(8px);
+    padding:9px 16px;border-radius:999px;z-index:50;
+    background:rgba(20,21,25,.88);color:var(--dim);
+    font-size:12px;white-space:nowrap;opacity:0;
+    border:1px solid rgba(255,255,255,.1);
+    transition:opacity .3s ease,transform .3s ease;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* 分享缩略图：不可见但存在于渲染树，供微信抓取（不能 display:none） */
+  #shareThumb{
+    position:fixed;left:0;top:0;width:220px;height:220px;
+    opacity:.002;pointer-events:none;z-index:-1;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .slide.on .pic{animation:none;}
+    .music.spin svg{animation:none;}
+  }
+  @media (max-height: 680px){
+    .cap{bottom:calc(96px + var(--safe-b));}
+    .cd div{min-width:52px;padding:9px 4px 7px;}
+    .cd b{font-size:19px;}
+    .tl{padding:5px 0;}
+    .cap h2{font-size:clamp(21px,6.4vw,28px);}
+  }
+</style>
+</head>
+<body>
+
+<!-- 供微信抓取的分享缩略图 -->
+<img id="shareThumb" src="./assets/share-cover.jpg" alt="陈嘉言与林清和婚礼邀请函">
+
+<div class="stage" id="stage">
+
+  <!-- ========== 0 封面 ========== -->
+  <section class="slide on">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">WEDDING INVITATION</div>
+      <div class="names">
+        <span id="groomName">陈嘉言</span>
+        <em>&amp;</em>
+        <span id="brideName">林清和</span>
+      </div>
+      <p id="coverMeta">2027.04.18 星期日</p>
+    </div>
+  </section>
+
+  <!-- ========== 1 邀请辞 ========== -->
+  <section class="slide">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">INVITATION</div>
+      <h2>诚邀您见证</h2>
+      <p>
+        谨定于 <span id="letterDate">二〇二七年四月十八日</span>，举行我们的婚礼。<br>
+        从相识到相守，我们走过了 <span id="yearsText">七年</span>。<br>
+        这一路的风和日丽，都想请你来亲眼看看。
+      </p>
+    </div>
+  </section>
+
+  <!-- ========== 2 倒计时 ========== -->
+  <section class="slide">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">COUNTDOWN</div>
+      <h2>距婚礼还有</h2>
+      <div class="cd" id="countdown">
+        <div><b id="cdD">00</b><span>天</span></div>
+        <div><b id="cdH">00</b><span>时</span></div>
+        <div><b id="cdM">00</b><span>分</span></div>
+        <div><b id="cdS">00</b><span>秒</span></div>
+      </div>
+      <p id="cdNote" style="margin-top:18px;"></p>
+    </div>
+  </section>
+
+  <!-- ========== 3 我们的这些年 ========== -->
+  <section class="slide">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">OUR MOMENTS</div>
+      <h2>我们的这些年</h2>
+      <p>
+        从第一次见面到现在，照片攒了一整个相册。<br>
+        挑了几张最想给你看的。
+      </p>
+    </div>
+  </section>
+
+  <!-- ========== 4 当日流程 ========== -->
+  <section class="slide">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">SCHEDULE</div>
+      <h2>当日流程</h2>
+      <div class="tl"><time>10:30</time><p><b>宾客签到</b><em>签到台 · 领取席位卡</em></p></div>
+      <div class="tl"><time>11:18</time><p><b>婚礼仪式</b><em>宴会厅主舞台</em></p></div>
+      <div class="tl"><time>12:00</time><p><b>午宴开席</b><em>敬备喜筵 · 恭候光临</em></p></div>
+      <div class="tl"><time>13:30</time><p><b>自由合影</b><em>留一份念想</em></p></div>
+    </div>
+  </section>
+
+  <!-- ========== 5 时间地点 ========== -->
+  <section class="slide">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">VENUE</div>
+      <h2 id="venueName">云栖阁宴会厅</h2>
+      <p id="venueAddr">某某市某某区某某路 88 号 · 云栖酒店 3 层</p>
+      <button class="btn" id="copyBtn">复制地址</button>
+    </div>
+  </section>
+
+  <!-- ========== 6 结尾 ========== -->
+  <section class="slide">
+    <div class="pic"></div>
+    <div class="veil"></div>
+    <div class="cap">
+      <div class="idx">THANK YOU</div>
+      <h2>愿那一天<br>有花，有光，也有你在。</h2>
+      <p id="signNames">陈嘉言 &amp; 林清和 敬邀</p>
+      <p style="margin-top:26px;font-size:11.5px;letter-spacing:.14em;opacity:.6;">
+        右上角 · 转发给想一起见证的人
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<div class="bars" id="bars"></div>
+
+<div class="tap l" id="tapL"></div>
+<div class="tap r" id="tapR"></div>
+
+<audio id="bgm" loop preload="auto" playsinline webkit-playsinline></audio>
+
+<div class="music off" id="musicBtn" aria-label="背景音乐开关">
+  <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 入场遮罩：同时解决 iOS / 微信音频自动播放限制 -->
+<div class="gate" id="gate">
+  <div class="t">WE ARE GETTING MARRIED</div>
+  <div class="h">陈嘉言 &amp; 林清和</div>
+  <button id="gateBtn">轻触进入</button>
+  <div class="tip">建议开启声音 · 效果更佳</div>
+</div>
+
+<script>
+/* =======================================================================
+   ★★★ 配置区：只改这里 ★★★
+   纯静态版：不需要公众号、不需要服务端、不需要备案域名
+   ======================================================================= */
+const CONFIG = {
+  /* ---------- 新人 ---------- */
+  groom: '陈嘉言',
+  bride: '林清和',
+
+  /* ---------- 婚期（本地时区，倒计时按这个算） ---------- */
+  weddingDate: '2027-04-18T10:30:00',
+  weddingDateText: '二〇二七年四月十八日',
+  yearsText: '七年',
+
+  /* ---------- 音乐 ---------- */
+  bgm: './assets/bgm.mp3',
+
+  /* ---------- 每屏停留时长（毫秒）。请柬建议 6000~8000 ---------- */
+  duration: 6000,
+
+  /* ---------- 地点 ---------- */
+  venue: {
+    name: '云栖阁宴会厅',
+    address: '某某市某某区某某路 88 号 · 云栖酒店 3 层'
+  },
+
+  /* ---------- 每屏背景图（顺序对应 7 屏） ----------
+     img 留空则用 gradient 渐变兜底，先跑通再换图
+     建议 1080×1920 竖版，单张压到 300KB 以内          */
+  slides: [
+    { img: '', gradient: 'linear-gradient(160deg,#2a2620 0%,#4a3f31 48%,#8a7350 100%)' },  // 0 封面
+    { img: '', gradient: 'linear-gradient(155deg,#232a2e 0%,#3d4a4e 52%,#7d8a86 100%)' },  // 1 邀请辞
+    { img: '', gradient: 'linear-gradient(150deg,#2b2430 0%,#4a3c50 50%,#8e7a96 100%)' },  // 2 倒计时
+    { img: '', gradient: 'linear-gradient(165deg,#2e2a24 0%,#524735 48%,#a48d64 100%)' },  // 3 这些年
+    { img: '', gradient: 'linear-gradient(145deg,#1f2a2a 0%,#33474a 52%,#6e8b8b 100%)' },  // 4 流程
+    { img: '', gradient: 'linear-gradient(160deg,#282430 0%,#463c52 50%,#8a7a9e 100%)' },  // 5 地点
+    { img: '', gradient: 'linear-gradient(170deg,#141821 0%,#2f3a4d 52%,#7d8ba3 100%)' }   // 6 结尾
+  ],
+
+  /* ---------- 分享卡片文案 ---------- */
+  share: {
+    title: '陈嘉言 & 林清和 · 婚礼邀请函',
+    desc: '2027年4月18日，诚邀您见证我们的婚礼。'
+  }
+};
+/* ===================== 配置区结束 ===================== */
+
+const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+
+/* ==================== 背景图注入 ==================== */
+const slides = [...document.querySelectorAll('.slide')];
+slides.forEach((el, i) => {
+  const cfg = CONFIG.slides[i] || {};
+  const pic = el.querySelector('.pic');
+  if (!pic) return;
+  pic.style.backgroundImage = cfg.img ? `url('${cfg.img}')` : (cfg.gradient || 'none');
+});
+
+/* ==================== 文案注入 ==================== */
+$('groomName').textContent = CONFIG.groom;
+$('brideName').textContent = CONFIG.bride;
+$('signNames').innerHTML = CONFIG.groom + ' &amp; ' + CONFIG.bride + ' 敬邀';
+$('venueName').textContent = CONFIG.venue.name;
+$('venueAddr').textContent = CONFIG.venue.address;
+$('letterDate').textContent = CONFIG.weddingDateText || '';
+$('yearsText').textContent = CONFIG.yearsText || '';
+
+document.querySelector('.gate .h').innerHTML = CONFIG.groom + ' &amp; ' + CONFIG.bride;
+
+if (CONFIG.share.title) {
+  document.title = CONFIG.share.title;
+  document.querySelectorAll('meta[property="og:title"],meta[itemprop="name"]')
+    .forEach(e => e.setAttribute('content', CONFIG.share.title));
+}
+if (CONFIG.share.desc) {
+  document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[itemprop="description"]')
+    .forEach(e => e.setAttribute('content', CONFIG.share.desc));
+}
+
+/* ==================== 日期与倒计时 ==================== */
+const WD = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+const wd = new Date(String(CONFIG.weddingDate).replace(/-/g, '/'));
+
+if (!isNaN(wd.getTime())) {
+  $('coverMeta').textContent =
+    `${wd.getFullYear()}.${pad(wd.getMonth() + 1)}.${pad(wd.getDate())} ${WD[wd.getDay()]}`;
+  $('cdNote').textContent =
+    `${wd.getFullYear()} 年 ${wd.getMonth() + 1} 月 ${wd.getDate()} 日 · ${WD[wd.getDay()]}`;
+} else {
+  $('coverMeta').textContent = '';
+  $('cdNote').textContent = '';
+}
+
+let cdTimer = null;
+function tickCountdown() {
+  const target = wd.getTime();
+  if (isNaN(target)) { $('countdown').style.display = 'none'; return; }
+
+  const diff = target - Date.now();
+  if (diff <= 0) {
+    clearInterval(cdTimer);
+    ['cdD','cdH','cdM','cdS'].forEach(id => $(id).textContent = '00');
+    $('cdNote').textContent = '良辰已至 · 感谢您的到来';
+    return;
+  }
+  const s = Math.floor(diff / 1000);
+  $('cdD').textContent = pad(Math.floor(s / 86400));
+  $('cdH').textContent = pad(Math.floor(s % 86400 / 3600));
+  $('cdM').textContent = pad(Math.floor(s % 3600 / 60));
+  $('cdS').textContent = pad(s % 60);
+}
+tickCountdown();
+cdTimer = setInterval(tickCountdown, 1000);
+
+/* 分享缩略图缺失时静默隐藏 */
+$('shareThumb').addEventListener('error', function () { this.style.display = 'none'; });
+
+/* ==================== 分页控制 ==================== */
+const bars = $('bars');
+slides.forEach(() => bars.appendChild(document.createElement('i')));
+const barEls = [...bars.children];
+
+let cur = 0, timer = null;
+
+function paintBars() {
+  barEls.forEach((el, i) => {
+    el.classList.remove('run', 'done');
+    if (i < cur) el.classList.add('done');
+    if (i === cur) {
+      el.style.setProperty('--dur', CONFIG.duration + 'ms');
+      void el.offsetWidth;              // 重启动画
+      el.classList.add('run');
+    }
+  });
+}
+
+function show(n) {
+  cur = (n + slides.length) % slides.length;
+  slides.forEach((el, i) => el.classList.toggle('on', i === cur));
+  paintBars();
+  restart();
+}
+
+function restart() {
+  clearInterval(timer);
+  timer = setInterval(() => show(cur + 1), CONFIG.duration);
+}
+
+show(0);
+
+$('tapL').addEventListener('click', () => show(cur - 1));
+$('tapR').addEventListener('click', () => show(cur + 1));
+
+/* 横向滑动翻页 */
+let tx = 0, ty = 0, moved = false;
+document.addEventListener('touchstart', e => {
+  tx = e.changedTouches[0].clientX;
+  ty = e.changedTouches[0].clientY;
+  moved = false;
+}, { passive: true });
+document.addEventListener('touchmove', () => { moved = true; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!moved) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+    show(dx < 0 ? cur + 1 : cur - 1);
+  }
+}, { passive: true });
+
+document.addEventListener('visibilitychange', () => {
+  document.hidden ? clearInterval(timer) : restart();
+});
+
+/* ==================== 背景音乐 ====================
+   微信与移动浏览器禁止无交互自动播放音频（内核策略，无正规绕过）。
+   策略：微信内先试 WeixinJSBridgeReady 时机，失败则保留「轻触进入」，
+   这次点击既是进场仪式，也是合法的音频解锁手势。                    */
+const bgm = $('bgm');
+const musicBtn = $('musicBtn');
+let bgmReady = true;
+
+if (CONFIG.bgm) {
+  bgm.src = CONFIG.bgm;
+} else {
+  bgmReady = false;
+  musicBtn.classList.add('dead');
+}
+
+bgm.addEventListener('error', () => {
+  bgmReady = false;
+  musicBtn.classList.add('dead');
+  if (window.__entered) toast('背景音乐未找到，页面继续');
+});
+
+function playBgm() {
+  if (!bgmReady) return Promise.reject(new Error('no audio'));
+  return bgm.play().then(() => {
+    musicBtn.classList.add('spin');
+    musicBtn.classList.remove('off');
+  });
+}
+function pauseBgm() {
+  bgm.pause();
+  musicBtn.classList.remove('spin');
+  musicBtn.classList.add('off');
+}
+musicBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (bgm.paused) playBgm().catch(() => toast('当前环境暂不支持播放'));
+  else pauseBgm();
+});
+
+function enter() {
+  window.__entered = true;
+  $('gate').classList.add('hide');
+  playBgm().catch(() => {});
+}
+$('gateBtn').addEventListener('click', enter);
+
+function tryAutoPlay() {
+  if (window.__entered) return;
+  playBgm().then(() => {
+    window.__entered = true;
+    $('gate').classList.add('hide');
+  }).catch(() => { /* 静默失败，保留遮罩等用户点击 */ });
+}
+if (isWeChat) {
+  if (typeof WeixinJSBridge === 'object') setTimeout(tryAutoPlay, 300);
+  else document.addEventListener('WeixinJSBridgeReady', tryAutoPlay, false);
+}
+
+/* ==================== 轻提示 ==================== */
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ==================== 复制地址 ====================
+   微信内打开第三方地图链接容易被拦，复制地址让用户
+   自己粘到地图 App 搜索，是最稳的做法。              */
+$('copyBtn').addEventListener('click', async e => {
+  e.stopPropagation();
+  const text = CONFIG.venue.name + ' ' + CONFIG.venue.address;
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toast('地址已复制，去地图 App 粘贴搜索');
+  } catch (err) {
+    toast('复制失败，请长按地址手动选择');
+  }
+});
+</script>
+</body>
+</html>
